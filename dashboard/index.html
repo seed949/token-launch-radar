@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#board-table">Skip to the board</a>
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <h1>Token Radar</h1>
+        <p class="subtitle">Pre-token protocols, ranked by what a token would be worth if the record stayed as it is.</p>
+      </div>
+    </div>
+    <div class="top-meta" id="top-meta"></div>
+  </header>
+
+  <section class="stats" id="stats" aria-label="Snapshot statistics"></section>
+
+  <section class="controls" aria-label="Board controls">
+    <div class="field grow">
+      <label for="q">Search</label>
+      <input type="search" id="q" placeholder="Search name, slug, category or chain" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="category">Category</label>
+      <select id="category"><option value="all">All categories</option></select>
+    </div>
+    <div class="field">
+      <label for="chain">Chain</label>
+      <select id="chain"><option value="all">All chains</option></select>
+    </div>
+    <div class="field">
+      <label id="tab-label">Token status</label>
+      <div class="tabs" role="group" aria-labelledby="tab-label">
+        <button type="button" id="tab-pre" aria-pressed="true">Pre-token</button>
+        <button type="button" id="tab-live" aria-pressed="false">Live token</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="sort">Sort by</label>
+      <select id="sort">
+        <option value="implied">Implied value</option>
+        <option value="tvl">TVL</option>
+        <option value="growth">7d growth</option>
+        <option value="age">Age</option>
+        <option value="name">Name</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dir">Direction</label>
+      <select id="dir">
+        <option value="-1">Highest first</option>
+        <option value="1">Lowest first</option>
+      </select>
+    </div>
+    <span class="count" id="count"></span>
+  </section>
+
+  <main id="board-table" tabindex="-1">
+    <div class="panel">
+      <div class="table-wrap">
+        <table id="board">
+          <caption id="board-caption">Pre-token protocols, strongest implied value first. Select a row for its model breakdown and farm plan.</caption>
+          <thead>
+            <tr>
+              <th scope="col"><button type="button" data-sort="implied">Rank</button></th>
+              <th scope="col"><button type="button" data-sort="name">Protocol</button></th>
+              <th scope="col">Chains</th>
+              <th scope="col"><button type="button" data-sort="tvl">TVL</button></th>
+              <th scope="col"><button type="button" data-sort="growth">7d</button></th>
+              <th scope="col"><button type="button" data-sort="age">Age</button></th>
+              <th scope="col"><button type="button" data-sort="implied">Implied value</button></th>
+              <th scope="col">Token</th>
+            </tr>
+          </thead>
+          <tbody id="board-body"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="empty" hidden>
+        <h2>No protocol matches that filter</h2>
+        <p>Clear the search or pick another category or chain to see the board again.</p>
+        <button class="button primary" type="button" id="clear-filters">Clear filters</button>
+      </div>
+    </div>
+    <p class="model-check" id="model-check" role="status"></p>
+  </main>
+
+  <section class="panel method" id="methodology" aria-labelledby="method-title">
+    <h2 id="method-title">How implied value is computed</h2>
+    <p>Every row is scored by one function of the snapshot figures. No protocol name is special-cased, and no row is hand-picked. In plain words: start from the protocol's TVL, multiply by the median market-cap-to-TVL ratio of live protocols in the same category, then adjust for how fast TVL moved in the last seven days, for how long the protocol has run with no token on record, and for how many chains it runs on.</p>
+    <p class="formula">implied = round( tvl &times; benchmark &times; growth &times; maturity &times; chain )</p>
+    <ul class="formula-list">
+      <li><b>Benchmark.</b> The median market-cap / TVL of live-token protocols in the same category (at least 3 live protocols; categories with fewer use the overall median). Capped at 0.05&ndash;2.0. The dashboard carries each benchmark at full precision, so recomputing any row from the figures shown reproduces the board's implied value exactly.</li>
+      <li><b>Growth.</b> 1 + (7-day TVL change, clamped to &minus;60&hellip;+120%, &times; 0.5) / 100. A protocol that grew 20% in a week scores 1.10; one that fell 20% scores 0.90.</li>
+      <li><b>Maturity.</b> 0.6 + (age in days, capped at 1,095, / 1,095) &times; 0.4. Older with no token scores up to 1.00; unknown age counts as 365 days.</li>
+      <li><b>Chain.</b> 1 + 0.03 for each extra chain beyond the first, up to 4 extra chains.</li>
+    </ul>
+    <h3>Benchmarks by category</h3>
+    <div class="table-wrap">
+      <table id="bench-table">
+        <thead><tr><th scope="col">Category</th><th scope="col">Median multiple</th><th scope="col">Live protocols counted</th></tr></thead>
+        <tbody id="bench-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <p>Source: DefiLlama snapshot, <span id="as-of"></span>. A protocol is listed as pre-token when its DefiLlama record carries no token; that is what the record says, not proof it has none.</p>
+    <p>Implied value is the model's own claim, not a prediction or advice.</p>
+  </footer>
+</div>
+
+<aside class="detail" id="detail" aria-labelledby="detail-title" hidden>
+  <div class="detail-head">
+    <div>
+      <span class="detail-rank" id="detail-rank"></span>
+      <h2 id="detail-title"></h2>
+      <p class="sub" id="detail-sub"></p>
+    </div>
+    <button class="close" type="button" id="detail-close" aria-label="Close details">Close</button>
+  </div>
+  <div id="detail-body"></div>
+</aside>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
